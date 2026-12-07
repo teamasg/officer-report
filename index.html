@@ -41,6 +41,15 @@ button.submit:disabled{opacity:.6}
 #done h2{color:#1d7a3e;font-size:22px}
 .fine{font-size:11px;color:var(--mut);text-align:center;margin:0 0 24px}
 .fine a{color:var(--mut)}
+#printout{display:none}
+@media print{
+  header,main>*:not(#printout),.fine{display:none!important}
+  body{background:#fff}
+  body.printing #printout{display:block;font:12px/1.4 Arial,sans-serif;color:#000}
+  #printout h1{font-size:20px;margin:0}#printout h3{font-size:13px;margin:12px 0 4px;border-bottom:1px solid #999;text-transform:uppercase}
+  #printout .s{color:#555;font-size:10px;margin:2px 0 8px}#printout table{width:100%;border-collapse:collapse}
+  #printout td{border:1px solid #bbb;padding:4px 6px}#printout .pe{margin:3px 0;padding:3px 6px;border-left:3px solid #c8372d;page-break-inside:avoid}
+}
 .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
 </style>
 </head>
@@ -51,8 +60,10 @@ button.submit:disabled{opacity:.6}
   <h2>✅ Report submitted</h2>
   <p>Your shift report was received by ASG. You do not need to email a copy.</p>
   <p id="ref" class="hint"></p>
+  <button class="add" id="printDone">🖨 Print / Save a copy (PDF)</button>
   <button class="add" onclick="location.reload()">Start a new report</button>
 </div>
+<div id="printout"></div>
 
 <form id="f" novalidate autocomplete="off">
 <div class="hp"><label>Website<input type="text" name="website" tabindex="-1"></label></div>
@@ -210,6 +221,7 @@ button.submit:disabled{opacity:.6}
 
 <div id="err" class="err"></div>
 <button type="submit" class="submit" id="btn">Submit Shift Report →</button>
+<button type="button" class="add" id="printBtn" style="margin:-20px 0 24px">🖨 Print / Save as PDF</button>
 </form>
 <p class="fine">Any issues with the link or page &mdash; please email <a href="mailto:ASG-Supervisors@teamasg.com">ASG-Supervisors@teamasg.com</a></p>
 </main>
@@ -284,9 +296,14 @@ $("f").addEventListener("submit",async ev=>{
     if(!val(g)){ $("err").textContent="Please answer Yes/No for every required section ("+g+")."; document.querySelector(`[data-yn=${g}]`).scrollIntoView({block:"center"}); return; }
   }
   if($("summary").value.trim().length<20){ $("err").textContent="Summary must be at least 20 characters."; $("summary").focus(); return; }
+  const body=gather();
+  $("btn").disabled=true; $("btn").textContent="Submitting…";
+  await send(body);
+});
+function gather(){
   const checkin={}; document.querySelectorAll("[data-ci]").forEach(c=>checkin[c.dataset.ci]=c.checked);
   const on=g=>val(g)==="yes";
-  const body={
+  return {
     website:document.querySelector("[name=website]").value,
     community_id:$("community").value, code:$("code").value.trim(),
     agency:$("agency").value, officer_name:$("officer_name").value, badge_no:$("badge_no").value, unit_no:$("unit_no").value,
@@ -299,20 +316,60 @@ $("f").addEventListener("submit",async ev=>{
     asg_contact_name:on("asg_talk")?$("asg_contact_name").value:"", asg_contact_notes:on("asg_talk")?$("asg_contact_notes").value:"",
     follow_up:$("follow_up").value, summary:$("summary").value
   };
-  $("btn").disabled=true; $("btn").textContent="Submitting…";
+}
+async function send(body){
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify(body)});
     const j=await r.json();
     if(!r.ok||!j.ok) throw new Error(j.error||"Submission failed");
     try{ ["officer_name","agency","badge_no","unit_no","code"].forEach(id=>localStorage.setItem("asg_"+id,$(id).value)); }catch(e){}
+    LAST=body; LASTREF=j.id?j.id.slice(0,8).toUpperCase():"";
     $("f").classList.add("hide"); $("done").classList.remove("hide");
-    if(j.id) $("ref").textContent="Reference: "+j.id.slice(0,8).toUpperCase();
+    if(LASTREF) $("ref").textContent="Reference: "+LASTREF;
     window.scrollTo(0,0);
   }catch(e){
     $("err").textContent=(e.message||"Submission failed")+" — your entries are still on this page. Fix the issue and tap Submit again.";
     $("btn").disabled=false; $("btn").textContent="Submit Shift Report →";
   }
+}
+
+// ---- Print / Save as PDF ----
+let LAST=null, LASTREF="";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const yn=v=>v===true||v==="yes"?"Yes":(v===false||v==="no"?"No":"—");
+function list(title,arr,labels){
+  if(!arr||!arr.length) return `<h3>${title}</h3><p>None</p>`;
+  return `<h3>${title}</h3>`+arr.map((o,i)=>`<div class="pe"><b>#${i+1}</b> `+Object.entries(o).filter(([k,v])=>v).map(([k,v])=>`<span><i>${esc(labels[k]||k)}:</i> ${esc(v)}</span>`).join(" · ")+`</div>`).join("");
+}
+function printReport(b,ref){
+  const L={time:"Time",place:"Location",notes:"Notes",type:"Type",case_no:"Case #",desc:"Description",action:"Action",kind:"Action",persons:"Person(s)",name:"Subject",plate:"Plate",state:"State",outcome:"Outcome",urgent:"Urgency"};
+  const post=($("community").selectedOptions[0]||{}).text||"";
+  const ci=Object.entries(b.checkin||{}).map(([k,v])=>`${v?"☑":"☐"} ${({booth:"Booth check-in",radio:"Radio retrieved",office:"Office check-in",bolo:"BOLO review",radio_returned:"Radio returned",final_checkin:"Final check-in"})[k]||k}`).join(" &nbsp; ");
+  $("printout").innerHTML=`
+   <h1>Officer Shift Report</h1><p class="s">American Security Group · Proudly serving central Virginia since 1994${ref?" · Ref "+esc(ref):""}</p>
+   <table><tr><td><b>Post</b> ${esc(post)}</td><td><b>Date</b> ${esc(b.report_date)}</td><td><b>Shift</b> ${esc(b.shift_start)}–${esc(b.shift_end)}</td></tr>
+   <tr><td><b>Officer</b> ${esc(b.officer_name)}</td><td><b>Agency</b> ${esc(b.agency)}</td><td><b>Badge/ID</b> ${esc(b.badge_no)}</td></tr>
+   <tr><td><b>Unit/Vehicle</b> ${esc(b.unit_no)}</td><td><b>Weather</b> ${esc(b.weather)}</td><td><b>Traffic</b> ${esc(b.traffic_level)}</td></tr></table>
+   <h3>Check-In / Check-Out</h3><p>${ci}</p>
+   ${list("Stationary Posts",b.posts_data,L)}${list("Mobile Patrol",b.patrol_data,L)}
+   ${list("Calls for Service / Incidents",b.incidents_data,L)}
+   <p>ASG incident report: ${yn(b.asg_incident_report_generated)} · Police notified: ${yn(b.pd_notified)} · Reliant requested: ${yn(b.reliant_requested)}</p>
+   ${list("Arrests / Enforcement",b.enforcement_data,L)}${list("Banned / BOLO Subjects",b.banned_data,L)}
+   ${list("Vehicles of Interest",b.vehicles_data,L)}${list("Parking / Vehicle Violations",b.parking_data,L)}
+   ${list("Property & Maintenance Issues",b.maintenance_data,L)}
+   <h3>ASG Interaction</h3><p>${esc(b.asg_contact_name)||"—"} ${esc(b.asg_contact_notes)}</p>
+   <h3>Follow-Up</h3><p>${esc(b.follow_up)||"—"}</p>
+   <h3>Shift Summary</h3><p>${esc(b.summary)}</p>
+   <p class="s">Printed ${new Date().toLocaleString()}</p>`;
+  document.body.classList.add("printing");
+  setTimeout(()=>{ window.print(); },50);
+}
+window.addEventListener("afterprint",()=>document.body.classList.remove("printing"));
+$("printBtn").addEventListener("click",()=>{
+  if(!$("officer_name").value.trim()){ $("err").textContent="Enter at least the officer name before printing."; $("officer_name").focus(); return; }
+  $("err").textContent=""; printReport(gather(),"");
 });
+$("printDone").addEventListener("click",()=>{ if(LAST) printReport(LAST,LASTREF); });
 </script>
 </body>
 </html>
