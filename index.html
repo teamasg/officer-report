@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Officer Shift Report</title>
+<style>
+:root{--navy:#0f1b2d;--red:#c8372d;--bg:#f3f5f8;--card:#fff;--line:#d5dbe3;--txt:#1b2430;--mut:#5f6b7a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+header{background:var(--navy);color:#fff;padding:14px 16px;border-bottom:4px solid var(--red)}
+header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;color:#b9c4d4}
+main{max-width:760px;margin:0 auto;padding:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+section h2{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}
+section h2 span{color:var(--red);margin-right:6px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:520px){.row3{grid-template-columns:1fr 1fr}}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-weight:400;font-size:15px;margin:0}
+.chk input{width:auto;margin-top:3px;transform:scale(1.25)}
+.yn{display:flex;gap:8px;margin:4px 0}
+.yn label{flex:1;margin:0;font-weight:600}
+.yn input{display:none}
+.yn span{display:block;text-align:center;padding:10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.yn input:checked+span{background:var(--navy);color:#fff;border-color:var(--navy)}
+.yn input[value=yes]:checked+span.alert{background:var(--red);border-color:var(--red)}
+.entry{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0;background:#fafbfc;position:relative}
+.entry .rm{position:absolute;top:6px;right:8px;background:none;border:0;color:var(--red);font-size:20px;cursor:pointer}
+.add{background:#fff;border:1px dashed var(--navy);color:var(--navy);border-radius:8px;padding:10px;width:100%;font-weight:600;cursor:pointer;margin-top:6px}
+.hide{display:none}
+.hint{font-size:12px;color:var(--mut);margin:2px 0 0}
+.note{background:#fff4f3;border-left:4px solid var(--red);padding:8px 10px;font-size:13px;margin:8px 0;border-radius:4px}
+button.submit{width:100%;background:var(--red);color:#fff;border:0;border-radius:10px;padding:16px;font-size:17px;font-weight:700;margin:6px 0 30px;cursor:pointer}
+button.submit:disabled{opacity:.6}
+.err{color:var(--red);font-weight:600;margin:8px 0}
+#done{text-align:center;padding:30px 10px}
+#done h2{color:#1d7a3e;font-size:22px}
+.fine{font-size:11px;color:var(--mut);text-align:center;margin:0 0 24px}
+.fine a{color:var(--mut)}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+</style>
+</head>
+<body>
+<header><h1>Officer Shift Report</h1><p>American Security Group · Proudly serving central Virginia since 1994</p></header>
+<main>
+<div id="done" class="hide">
+  <h2>✅ Report submitted</h2>
+  <p>Your shift report was received by ASG. You do not need to email a copy.</p>
+  <p id="ref" class="hint"></p>
+  <button class="add" onclick="location.reload()">Start a new report</button>
+</div>
+
+<form id="f" novalidate autocomplete="off">
+<div class="hp"><label>Website<input type="text" name="website" tabindex="-1"></label></div>
+
+<section><h2><span>1</span>Shift Identification</h2>
+  <div class="row">
+    <div><label>Post / Property *</label><select id="community" required><option value="">Loading…</option></select></div>
+    <div><label>Post Access Code *</label><input id="code" required maxlength="12" autocapitalize="characters" placeholder="Provided by ASG"></div>
+  </div>
+  <div class="row">
+    <div><label>Officer Name *</label><input id="officer_name" required maxlength="120"></div>
+    <div><label>Agency / Company</label><input id="agency" maxlength="120" placeholder="e.g. HPD, ASG"></div>
+  </div>
+  <div class="row">
+    <div><label>Badge / ID #</label><input id="badge_no" maxlength="40"></div>
+    <div><label>Marked Unit / Vehicle #</label><input id="unit_no" maxlength="40"></div>
+  </div>
+  <div class="row3">
+    <div><label>Report Date *</label><input type="date" id="report_date" required></div>
+    <div><label>Shift Start *</label><input type="time" id="shift_start" required></div>
+    <div><label>Shift End *</label><input type="time" id="shift_end" required></div>
+  </div>
+  <label>Weather / Conditions</label>
+  <select id="weather"><option value="">Select…</option><option>Clear</option><option>Cloudy</option><option>Rain</option><option>Heavy Rain</option><option>Snow / Ice</option><option>Fog</option><option>Other</option></select>
+</section>
+
+<section><h2><span>2</span>Start-of-Shift Check-In</h2>
+  <label class="chk"><input type="checkbox" data-ci="booth"> Checked in with the Security Booth / ASG officer on duty (if applicable)</label>
+  <label class="chk"><input type="checkbox" data-ci="radio"> Radio retrieved and working (if issued)</label>
+  <label class="chk"><input type="checkbox" data-ci="office"> Checked in with Leasing / Management Office (or N/A after hours)</label>
+  <label class="chk"><input type="checkbox" data-ci="bolo"> Reviewed active BOLO / banned-subject pass-down</label>
+</section>
+
+<section><h2><span>3</span>Stationary Posts</h2>
+  <p class="hint">Log each fixed post you worked.</p>
+  <div id="posts"></div>
+  <button type="button" class="add" onclick="addEntry('posts')">+ Add post entry</button>
+</section>
+
+<section><h2><span>4</span>Mobile Patrol</h2>
+  <div id="patrol"></div>
+  <button type="button" class="add" onclick="addEntry('patrol')">+ Add patrol entry</button>
+  <label>Foot / Vehicle Traffic Level</label>
+  <div class="yn" id="traffic">
+    <label><input type="radio" name="traffic" value="Light"><span>Light</span></label>
+    <label><input type="radio" name="traffic" value="Moderate"><span>Moderate</span></label>
+    <label><input type="radio" name="traffic" value="Heavy"><span>Heavy</span></label>
+  </div>
+</section>
+
+<section><h2><span>5</span>Calls for Service / Incidents</h2>
+  <label>Any calls for service or incidents? *</label>
+  <div class="yn" data-yn="incidents">
+    <label><input type="radio" name="incidents" value="no"><span>No — NONE</span></label>
+    <label><input type="radio" name="incidents" value="yes"><span class="alert">Yes</span></label>
+  </div>
+  <div id="incidents_box" class="hide">
+    <div id="incidents"></div>
+    <button type="button" class="add" onclick="addEntry('incidents')">+ Add incident</button>
+    <label>ASG Incident Report generated?</label>
+    <div class="yn"><label><input type="radio" name="asg_ir" value="yes"><span>Yes</span></label><label><input type="radio" name="asg_ir" value="no"><span>No</span></label></div>
+    <label>Police notified / on scene?</label>
+    <div class="yn"><label><input type="radio" name="pd" value="yes"><span>Yes</span></label><label><input type="radio" name="pd" value="no"><span>No</span></label></div>
+    <div id="reliant_q" class="hide">
+      <label>Reliant report requested?</label>
+      <div class="yn"><label><input type="radio" name="reliant" value="yes"><span>Yes</span></label><label><input type="radio" name="reliant" value="no"><span>No</span></label></div>
+      <p class="hint">This post requires Reliant notification for incidents.</p>
+    </div>
+  </div>
+</section>
+
+<section><h2><span>6</span>Arrests / Enforcement</h2>
+  <label>Any arrests, summonses, trespass warnings or enforcement action? *</label>
+  <div class="yn" data-yn="enforcement">
+    <label><input type="radio" name="enforcement" value="no"><span>No — NONE</span></label>
+    <label><input type="radio" name="enforcement" value="yes"><span class="alert">Yes</span></label>
+  </div>
+  <div id="enforcement_box" class="hide">
+    <div id="enforcement"></div>
+    <button type="button" class="add" onclick="addEntry('enforcement')">+ Add enforcement entry</button>
+  </div>
+</section>
+
+<section><h2><span>7</span>Banned / BOLO Subject Activity</h2>
+  <label>Any contact with a banned or BOLO subject? *</label>
+  <div class="yn" data-yn="banned">
+    <label><input type="radio" name="banned" value="no"><span>No — NONE</span></label>
+    <label><input type="radio" name="banned" value="yes"><span class="alert">Yes</span></label>
+  </div>
+  <div id="banned_box" class="hide">
+    <div class="note">If a banned subject is contacted, notify the ASG officer on duty and your ASG supervisor.</div>
+    <div id="banned"></div>
+    <button type="button" class="add" onclick="addEntry('banned')">+ Add banned / BOLO entry</button>
+  </div>
+  <label>Vehicle of interest (BOLO plate) observed?</label>
+  <div class="yn" data-yn="vehicles">
+    <label><input type="radio" name="vehicles" value="no"><span>No</span></label>
+    <label><input type="radio" name="vehicles" value="yes"><span class="alert">Yes</span></label>
+  </div>
+  <div id="vehicles_box" class="hide">
+    <div id="vehicles"></div>
+    <button type="button" class="add" onclick="addEntry('vehicles')">+ Add vehicle</button>
+  </div>
+</section>
+
+<section><h2><span>8</span>Parking / Vehicle Violations</h2>
+  <label>Any parking violations, warnings or tows? *</label>
+  <div class="yn" data-yn="parking">
+    <label><input type="radio" name="parking" value="no"><span>No — NONE</span></label>
+    <label><input type="radio" name="parking" value="yes"><span class="alert">Yes</span></label>
+  </div>
+  <div id="parking_box" class="hide">
+    <div id="parking"></div>
+    <button type="button" class="add" onclick="addEntry('parking')">+ Add vehicle</button>
+  </div>
+</section>
+
+<section><h2><span>9</span>Property &amp; Maintenance Issues</h2>
+  <label>Any damage or maintenance issues (lights out, gates, doors, etc.)? *</label>
+  <div class="yn" data-yn="maintenance">
+    <label><input type="radio" name="maintenance" value="no"><span>No — NONE</span></label>
+    <label><input type="radio" name="maintenance" value="yes"><span class="alert">Yes</span></label>
+  </div>
+  <div id="maintenance_box" class="hide">
+    <div id="maintenance"></div>
+    <button type="button" class="add" onclick="addEntry('maintenance')">+ Add issue</button>
+  </div>
+</section>
+
+<section><h2><span>10</span>Interaction with ASG Security</h2>
+  <label>Spoke with the ASG officer on duty?</label>
+  <div class="yn" data-yn="asg_talk">
+    <label><input type="radio" name="asg_talk" value="yes"><span>Yes</span></label>
+    <label><input type="radio" name="asg_talk" value="no"><span>No</span></label>
+  </div>
+  <div id="asg_talk_box" class="hide">
+    <label>ASG Officer Name(s)</label><input id="asg_contact_name" maxlength="200">
+    <label>Items Passed Down / Discussed</label><textarea id="asg_contact_notes" maxlength="2000"></textarea>
+  </div>
+</section>
+
+<section><h2><span>11</span>Areas of Concern / Follow-Up</h2>
+  <textarea id="follow_up" maxlength="3000" placeholder="Hot-spot areas, recurring nuisances, juvenile activity, suspicious vehicles…"></textarea>
+</section>
+
+<section><h2><span>12</span>End-of-Shift Check-Out</h2>
+  <label class="chk"><input type="checkbox" data-ci="radio_returned"> Radio returned (if issued)</label>
+  <label class="chk"><input type="checkbox" data-ci="final_checkin"> Final check-in with Security Booth / ASG officer (if applicable)</label>
+</section>
+
+<section><h2><span>13</span>Shift Summary</h2>
+  <label>Summary * <span class="hint">(2–5 sentences, min 20 characters)</span></label>
+  <textarea id="summary" required maxlength="4000"></textarea>
+</section>
+
+<div id="err" class="err"></div>
+<button type="submit" class="submit" id="btn">Submit Shift Report →</button>
+</form>
+<p class="fine">Any issues with the link or page &mdash; please email <a href="mailto:ASG-Supervisors@teamasg.com">ASG-Supervisors@teamasg.com</a></p>
+</main>
+
+<script>
+const API = "https://xmomsoobriehgrnppewa.supabase.co/functions/v1/submit-officer-report";
+const KEY = "sb_publishable_aIl7_G8OP3CjAiPNpASKAw_1cxscAHM";
+const $ = id => document.getElementById(id);
+const INC_TYPES = ["Call for Service","Disturbance","Fight / Altercation","Domestic","Suspicious Activity","Trespassing","Theft","Burglary","Vandalism","Property Damage","Vehicle Incident","Stolen Vehicle","Firearm Violation","Shooting","Medical Emergency","Fire","Alarm Activation","Juvenile Issue","Wanted Person","Other"];
+const PARK_TYPES = ["No Parking Permit","Expired Tags","Expired Registration","Expired Inspection","Fire Lane - No Parking Any Time","Handicap Zone","Blocking Driveway","No Double Parking","Parked on Sidewalk","Parked in No Parking Zone","Vehicle Appears Abandoned","Parked Over 96 Hours","Warning #1 - Please Comply","Other"];
+const MAINT_TYPES = ["Lights Out","Gate / Fence Damage","Gate Will Not Open","Building Door Issue","Plumbing / Water Issue","HVAC","Trash / Debris","Safety Hazard","Camera / CCTV Issue","Signage Missing or Damaged","Other"];
+const opts = a => '<option value="">Select…</option>'+a.map(x=>`<option>${x}</option>`).join("");
+
+const T = {
+ posts:[["time","Time Block","text","e.g. 2200-2300"],["place","Post / Location","text"],["notes","Observations","area"]],
+ patrol:[["time","Time","text"],["place","Area / Buildings","text"],["notes","Observations","area"]],
+ incidents:[["time","Time","time"],["type","Type","sel",INC_TYPES],["place","Location","text"],["case_no","Case / Report #","text"],["desc","Description","area"],["action","Action Taken","area"]],
+ enforcement:[["time","Time","time"],["kind","Action","sel",["Arrest","Summons","Trespass Warning","Warning","Other"]],["place","Location","text"],["persons","Person(s) / Charge","area"],["case_no","Case / Report #","text"]],
+ banned:[["time","Time","time"],["name","Subject Name","text"],["place","Location","text"],["action","Action Taken","area"]],
+ vehicles:[["plate","Plate","text"],["state","State","text"],["desc","Make / Model / Color","text"],["place","Location Observed","text"],["notes","Notes","area"]],
+ parking:[["plate","Plate","text"],["state","State","text"],["desc","Make / Model / Color","text"],["type","Violation","sel",PARK_TYPES],["place","Location","text"],["outcome","Outcome","sel",["Warning","Violation notice","Tow requested","Towed"]],["notes","Notes","area"]],
+ maintenance:[["place","Location / Building","text"],["type","Issue","sel",MAINT_TYPES],["urgent","Urgency","sel",["Routine","Urgent / Safety"]],["desc","Description","area"]]
+};
+function addEntry(k){
+  const box=$(k), d=document.createElement("div"); d.className="entry"; d.dataset.k=k;
+  let h='<button type="button" class="rm" title="Remove" onclick="this.parentNode.remove()">×</button>';
+  T[k].forEach(([n,l,t,x])=>{
+    h+=`<label>${l}</label>`;
+    if(t==="sel")h+=`<select data-n="${n}">${opts(x)}</select>`;
+    else if(t==="area")h+=`<textarea data-n="${n}" maxlength="1500"></textarea>`;
+    else h+=`<input data-n="${n}" type="${t}" maxlength="200" placeholder="${x||""}">`;
+  });
+  d.innerHTML=h; box.appendChild(d);
+}
+function collect(k){
+  return [...$(k).querySelectorAll(".entry")].map(e=>{
+    const o={}; e.querySelectorAll("[data-n]").forEach(i=>o[i.dataset.n]=i.value.trim()); return o;
+  }).filter(o=>Object.values(o).some(v=>v));
+}
+const val = n => (document.querySelector(`input[name=${n}]:checked`)||{}).value||"";
+
+// Yes/No toggles reveal their sections and seed one blank entry
+document.querySelectorAll("[data-yn]").forEach(g=>{
+  g.addEventListener("change",()=>{
+    const k=g.dataset.yn, yes=val(k)==="yes", box=$(k+"_box");
+    box.classList.toggle("hide",!yes);
+    if(yes && T[k] && !$(k).children.length) addEntry(k);
+  });
+});
+
+// Load posts
+let POSTS=[];
+(async()=>{
+  try{
+    const r=await fetch(API,{headers:{apikey:KEY}}); const j=await r.json(); POSTS=j.posts||[];
+    $("community").innerHTML='<option value="">Select post…</option>'+POSTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
+    const q=new URLSearchParams(location.search).get("post");
+    if(q){const m=POSTS.find(p=>p.name.toLowerCase().includes(q.toLowerCase())); if(m){$("community").value=m.id; onPost();}}
+  }catch(e){ $("community").innerHTML='<option value="">Could not load posts — check connection</option>'; }
+})();
+function onPost(){ const p=POSTS.find(x=>x.id===$("community").value); $("reliant_q").classList.toggle("hide",!(p&&p.reliant)); }
+$("community").addEventListener("change",onPost);
+$("report_date").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+// remember officer details on this device
+try{ ["officer_name","agency","badge_no","unit_no","code"].forEach(id=>{const v=localStorage.getItem("asg_"+id); if(v)$(id).value=v;}); }catch(e){}
+
+$("f").addEventListener("submit",async ev=>{
+  ev.preventDefault(); $("err").textContent="";
+  const need=[["community","post"],["code","access code"],["officer_name","officer name"],["report_date","date"],["shift_start","shift start"],["shift_end","shift end"]];
+  for(const [id,l] of need){ if(!$(id).value.trim()){ $("err").textContent="Please enter: "+l; $(id).focus(); return; } }
+  for(const g of ["incidents","enforcement","banned","parking","maintenance"]){
+    if(!val(g)){ $("err").textContent="Please answer Yes/No for every required section ("+g+")."; document.querySelector(`[data-yn=${g}]`).scrollIntoView({block:"center"}); return; }
+  }
+  if($("summary").value.trim().length<20){ $("err").textContent="Summary must be at least 20 characters."; $("summary").focus(); return; }
+  const checkin={}; document.querySelectorAll("[data-ci]").forEach(c=>checkin[c.dataset.ci]=c.checked);
+  const on=g=>val(g)==="yes";
+  const body={
+    website:document.querySelector("[name=website]").value,
+    community_id:$("community").value, code:$("code").value.trim(),
+    agency:$("agency").value, officer_name:$("officer_name").value, badge_no:$("badge_no").value, unit_no:$("unit_no").value,
+    report_date:$("report_date").value, shift_start:$("shift_start").value, shift_end:$("shift_end").value, weather:$("weather").value,
+    checkin, posts_data:collect("posts"), patrol_data:collect("patrol"), traffic_level:val("traffic"),
+    incidents_data:on("incidents")?collect("incidents"):[], enforcement_data:on("enforcement")?collect("enforcement"):[],
+    banned_data:on("banned")?collect("banned"):[], vehicles_data:on("vehicles")?collect("vehicles"):[],
+    parking_data:on("parking")?collect("parking"):[], maintenance_data:on("maintenance")?collect("maintenance"):[],
+    asg_incident_report_generated:on("incidents")?val("asg_ir"):"", pd_notified:on("incidents")?val("pd"):"", reliant_requested:on("incidents")?val("reliant"):"",
+    asg_contact_name:on("asg_talk")?$("asg_contact_name").value:"", asg_contact_notes:on("asg_talk")?$("asg_contact_notes").value:"",
+    follow_up:$("follow_up").value, summary:$("summary").value
+  };
+  $("btn").disabled=true; $("btn").textContent="Submitting…";
+  try{
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok||!j.ok) throw new Error(j.error||"Submission failed");
+    try{ ["officer_name","agency","badge_no","unit_no","code"].forEach(id=>localStorage.setItem("asg_"+id,$(id).value)); }catch(e){}
+    $("f").classList.add("hide"); $("done").classList.remove("hide");
+    if(j.id) $("ref").textContent="Reference: "+j.id.slice(0,8).toUpperCase();
+    window.scrollTo(0,0);
+  }catch(e){
+    $("err").textContent=(e.message||"Submission failed")+" — your entries are still on this page. Fix the issue and tap Submit again.";
+    $("btn").disabled=false; $("btn").textContent="Submit Shift Report →";
+  }
+});
+</script>
+</body>
+</html>
