@@ -223,6 +223,12 @@ button.submit:disabled{opacity:.6}
 <button type="submit" class="submit" id="btn">Submit Shift Report →</button>
 <button type="button" class="add" id="printBtn" style="margin:-20px 0 24px">🖨 Print / Save as PDF</button>
 </form>
+<section id="histsec"><h2><span>&#128193;</span>Recent Reports for This Post</h2>
+  <p class="hint">Select the post and enter its access code above, then tap below. Shows the last 30 days (read-only).</p>
+  <button type="button" class="add" id="histBtn">View recent reports</button>
+  <div id="histErr" class="err"></div>
+  <div id="hist"></div>
+</section>
 <p class="fine">Any issues with the link or page &mdash; please email <a href="mailto:ASG-Supervisors@teamasg.com">ASG-Supervisors@teamasg.com</a></p>
 </main>
 
@@ -370,6 +376,34 @@ $("printBtn").addEventListener("click",()=>{
   $("err").textContent=""; printReport(gather(),"");
 });
 $("printDone").addEventListener("click",()=>{ if(LAST) printReport(LAST,LASTREF); });
+
+// ---- Post history (last 30 days, read-only) ----
+let HIST=[];
+function histCount(r){
+  const n=[["incidents_data","incident"],["enforcement_data","enforcement"],["banned_data","banned contact"],["parking_data","parking"],["maintenance_data","maintenance"]]
+    .map(([k,l])=>(r[k]||[]).length?`${r[k].length} ${l}`:"").filter(Boolean);
+  return n.length?n.join(" · "):"No incidents";
+}
+function histBody(r){
+  const row=(t,a)=>a&&a.length?`<p><b>${t}:</b><br>`+a.map(o=>esc(Object.values(o).filter(Boolean).join(" — "))).join("<br>")+"</p>":"";
+  return `<p>${esc(r.summary)}</p>`
+    +row("Incidents",r.incidents_data)+row("Enforcement",r.enforcement_data)+row("Banned / BOLO",r.banned_data)
+    +row("Vehicles of interest",r.vehicles_data)+row("Parking",r.parking_data)+row("Maintenance",r.maintenance_data)
+    +(r.follow_up?`<p><b>Follow-up:</b> ${esc(r.follow_up)}</p>`:"");
+}
+$("histBtn").addEventListener("click",async()=>{
+  $("histErr").textContent="";
+  if(!$("community").value||!$("code").value.trim()){ $("histErr").textContent="Select the post and enter its access code first."; return; }
+  $("histBtn").disabled=true; $("histBtn").textContent="Loading…";
+  try{
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({action:"history",community_id:$("community").value,code:$("code").value.trim()})});
+    const j=await r.json(); if(!r.ok||!j.ok) throw new Error(j.error||"Could not load history");
+    HIST=j.reports||[];
+    $("hist").innerHTML=HIST.length?HIST.map((r,i)=>`<details class="entry"><summary><b>${esc(r.report_date)}</b> ${esc(r.shift_start)}–${esc(r.shift_end)} · ${esc(r.officer_name)}${r.agency?" ("+esc(r.agency)+")":""}<br><span class="hint">${esc(histCount(r))}</span></summary>${histBody(r)}<button type="button" class="add" data-i="${i}">🖨 Print / Save PDF</button></details>`).join(""):'<p class="hint">No reports in the last 30 days.</p>';
+    $("hist").querySelectorAll("button[data-i]").forEach(b=>b.addEventListener("click",()=>printReport(HIST[+b.dataset.i],"")));
+  }catch(e){ $("histErr").textContent=e.message||"Could not load history"; }
+  $("histBtn").disabled=false; $("histBtn").textContent="View recent reports";
+});
 </script>
 </body>
 </html>
